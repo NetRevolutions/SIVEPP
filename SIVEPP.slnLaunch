@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "Api + OrderService",
+    "Projects": [
+      {
+        "Path": "backend\\src\\Jarasoft.OrderService\\Jarasoft.OrderService.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "backend\\src\\Jarasoft.Api\\Jarasoft.Api.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

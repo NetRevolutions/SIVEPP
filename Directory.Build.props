@@ -1,0 +1,13 @@
+<Project>
+  <!-- Configuración común para todos los proyectos de la solución SIVEPP. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Company>Jarasoft</Company>
+    <Product>SIVEPP - Sistema de Ventas de Productos Peruanos</Product>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+  </PropertyGroup>
+</Project>
