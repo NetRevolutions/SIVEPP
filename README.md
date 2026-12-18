@@ -284,5 +284,6 @@ SIVEPP/
 | La API no arranca: «Falta la cadena de conexión» o error de SQL | Revisa la sección 3.2 y que la instancia de SQL Server esté en ejecución |
 | `/health` muestra `order-service: Unhealthy` | Levanta `Jarasoft.OrderService` en el puerto 5090 |
 | Registrar una orden devuelve 503 | Igual que el caso anterior: el servicio interno no responde |
+| Visual Studio se detiene en `orderService.CreateAsync(...)` con `ExternalServiceUnavailableException` | Solo se inició la API. Elige el perfil **«Api + OrderService»** en el desplegable de inicio (o *Configurar proyectos de inicio → Varios proyectos de inicio*). La pausa ocurre porque la excepción la captura el middleware `GlobalExceptionHandler` y no tu código; con F5 la API responde 503 normalmente |
 | El frontend muestra «No se pudo conectar con el servidor» | La API no está en el puerto 5080 |
 | Error de certificado al conectar a SQL | Agrega `TrustServerCertificate=True` a la cadena de conexión |
