@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.34" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.34" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="xunit" Version="2.5.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
@@ -22,7 +24,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Jarasoft.Api\Jarasoft.Api.csproj" />
-    <ProjectReference Include="..\..\src\Jarasoft.OrderService\Jarasoft.OrderService.csproj" />
+    <!-- Alias: ambos hosts web definen la clase Program; el alias evita la ambigüedad. -->
+    <ProjectReference Include="..\..\src\Jarasoft.OrderService\Jarasoft.OrderService.csproj" Aliases="OrderServiceHost" />
   </ItemGroup>
 
 </Project>

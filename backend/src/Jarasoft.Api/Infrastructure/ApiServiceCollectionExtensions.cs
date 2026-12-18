@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.OpenApi.Models;
 
@@ -10,7 +11,9 @@ internal static class ApiServiceCollectionExtensions
 
     public static IServiceCollection AddApiPresentation(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddControllers();
+        // Enums como texto en JSON (p. ej. "Registered"): contratos legibles para el frontend.
+        services.AddControllers()
+            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
         services.AddProblemDetails(options =>
             options.CustomizeProblemDetails = ctx =>

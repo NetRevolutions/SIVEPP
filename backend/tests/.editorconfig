@@ -1,0 +1,8 @@
+# Reglas específicas para proyectos de prueba.
+[*.cs]
+# Convención de nombres de pruebas: Metodo_Escenario_ResultadoEsperado.
+dotnet_diagnostic.CA1707.severity = none
+# Las definiciones de colección de xUnit terminan en "Collection" por convención.
+dotnet_diagnostic.CA1711.severity = none
+# xUnit libera los fixtures mediante IAsyncLifetime.DisposeAsync.
+dotnet_diagnostic.CA1001.severity = none

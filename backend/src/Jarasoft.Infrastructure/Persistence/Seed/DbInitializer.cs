@@ -21,7 +21,8 @@ public sealed class DbInitializer(
 {
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        if (context.Database.IsRelational())
+        // SQL Server (local/Docker) usa migraciones; otros proveedores (SQLite en pruebas) crean el esquema desde el modelo.
+        if (context.Database.IsSqlServer())
         {
             await context.Database.MigrateAsync(cancellationToken);
         }
