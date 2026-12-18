@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Jarasoft.Application.Common.Interfaces;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace Jarasoft.Api.Services;
 
@@ -8,9 +9,10 @@ public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor)
 {
     private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
 
-    public string? UserId => User?.FindFirstValue(ClaimTypes.NameIdentifier);
+    private bool IsAuthenticated => User?.Identity?.IsAuthenticated == true;
 
-    public string? UserName => User?.Identity?.IsAuthenticated == true
-        ? User.FindFirstValue(ClaimTypes.Email) ?? User.Identity.Name
-        : null;
+    public string? UserId => IsAuthenticated ? User!.FindFirstValue(JwtRegisteredClaimNames.Sub) : null;
+
+    /// <summary>Correo del usuario (NameClaimType = email), usado como identificador de auditoría.</summary>
+    public string? UserName => IsAuthenticated ? User!.Identity!.Name : null;
 }

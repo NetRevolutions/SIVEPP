@@ -1,6 +1,11 @@
+using Jarasoft.Application.Auth;
+using Jarasoft.Application.Categories;
+using Jarasoft.Application.Common.Interfaces;
+using Jarasoft.Application.Products;
 using Jarasoft.Infrastructure.Identity;
 using Jarasoft.Infrastructure.Persistence;
 using Jarasoft.Infrastructure.Persistence.Interceptors;
+using Jarasoft.Infrastructure.Persistence.Repositories;
 using Jarasoft.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +43,13 @@ public static class DependencyInjection
             })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<AppDbContext>();
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IProductRepository, ProductRepository>();
+
+        services.AddJwtAuthentication(configuration);
+        services.AddScoped<IAuthService, AuthService>();
 
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.AddScoped<DbInitializer>();

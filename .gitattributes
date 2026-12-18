@@ -1,0 +1,10 @@
+# Normaliza finales de l?nea en el repositorio (LF) y en Windows (CRLF al hacer checkout).
+* text=auto
+
+*.sln text eol=crlf
+*.ps1 text eol=crlf
+*.sh  text eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary

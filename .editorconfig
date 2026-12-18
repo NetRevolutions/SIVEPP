@@ -27,3 +27,8 @@ dotnet_naming_style.underscore_prefix.required_prefix = _
 
 # LoggerMessage source generators aportan poco en una solución de este tamaño; priorizamos legibilidad.
 dotnet_diagnostic.CA1848.severity = none
+
+# Código generado por EF Core (migraciones): sin análisis de estilo.
+[**/Migrations/*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
