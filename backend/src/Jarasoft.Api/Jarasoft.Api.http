@@ -1,0 +1,267 @@
+# =====================================================================
+#  SIVEPP - Recorrido de prueba de la API
+#  Compatible con Visual Studio 2022 (17.12+) y VS Code (extensión REST Client).
+#  Requisito: Jarasoft.Api (5080) y Jarasoft.OrderService (5090) en ejecución.
+#  Ejecuta las solicitudes en orden: los tokens se toman de las respuestas de login.
+# =====================================================================
+
+@api = http://localhost:5080
+@internal = http://localhost:5090
+
+# ---------------------------------------------------------------------
+# 0. Salud de los servicios
+# ---------------------------------------------------------------------
+
+### API principal (incluye estado de la BD y del servicio interno)
+GET {{api}}/health
+
+### Servicio interno
+GET {{internal}}/health
+
+# ---------------------------------------------------------------------
+# 1. Autenticación
+# ---------------------------------------------------------------------
+
+### Login administrador
+# @name loginAdmin
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@sivepp.pe",
+  "password": "Admin#2026"
+}
+
+### Login operador
+# @name loginOperator
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "operador@sivepp.pe",
+  "password": "Operador#2026"
+}
+
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+@operatorToken = {{loginOperator.response.body.$.accessToken}}
+
+### Login con contraseña incorrecta -> 401 (mensaje genérico)
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@sivepp.pe",
+  "password": "Incorrecta#1"
+}
+
+### Datos del usuario autenticado
+GET {{api}}/api/auth/me
+Authorization: Bearer {{operatorToken}}
+
+### Sin token -> 401
+GET {{api}}/api/products
+
+# ---------------------------------------------------------------------
+# 2. Categorías
+# ---------------------------------------------------------------------
+
+### Listar categorías (incluye inactivas)
+GET {{api}}/api/categories?includeInactive=true
+Authorization: Bearer {{operatorToken}}
+
+### Crear categoría (Admin) -> 201
+# @name createCategory
+POST {{api}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Superalimentos"
+}
+
+@categoryId = {{createCategory.response.body.$.id}}
+
+### Crear categoría como Operador -> 403
+POST {{api}}/api/categories
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "name": "No permitida"
+}
+
+### Crear categoría duplicada -> 409
+POST {{api}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Bebidas"
+}
+
+### Renombrar categoría
+PUT {{api}}/api/categories/{{categoryId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Superalimentos Andinos"
+}
+
+### Desactivar categoría con productos activos (id 1 = Café y Cacao) -> 422
+PATCH {{api}}/api/categories/1/deactivate
+Authorization: Bearer {{adminToken}}
+
+# ---------------------------------------------------------------------
+# 3. Productos
+# ---------------------------------------------------------------------
+
+### Buscar productos activos (filtros + paginación)
+GET {{api}}/api/products?isActive=true&page=1&pageSize=5
+Authorization: Bearer {{operatorToken}}
+
+### Buscar por nombre y categoría
+GET {{api}}/api/products?search=alpaca&categoryId=4
+Authorization: Bearer {{operatorToken}}
+
+### Crear producto (Admin) -> 201
+# @name createProduct
+POST {{api}}/api/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Maca negra 500 g",
+  "description": "Maca de Junín, en polvo.",
+  "price": 29.90,
+  "stock": 50,
+  "categoryId": {{categoryId}}
+}
+
+@productId = {{createProduct.response.body.$.id}}
+
+### Ver producto
+GET {{api}}/api/products/{{productId}}
+Authorization: Bearer {{operatorToken}}
+
+### Editar producto
+PUT {{api}}/api/products/{{productId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Maca negra 500 g",
+  "description": "Maca de Junín, en polvo.",
+  "price": 31.50,
+  "stock": 45,
+  "categoryId": {{categoryId}}
+}
+
+### Crear producto inválido -> 400 con errores por campo
+POST {{api}}/api/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": -1,
+  "stock": -5,
+  "categoryId": 0
+}
+
+### Desactivar producto
+PATCH {{api}}/api/products/{{productId}}/deactivate
+Authorization: Bearer {{adminToken}}
+
+### Activar producto
+PATCH {{api}}/api/products/{{productId}}/activate
+Authorization: Bearer {{adminToken}}
+
+# ---------------------------------------------------------------------
+# 4. Órdenes (flujo principal: API -> servicio interno -> BD)
+# ---------------------------------------------------------------------
+
+### Registrar orden válida -> 201 (el "total" enviado por el cliente se ignora)
+# @name createOrder
+POST {{api}}/api/orders
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+X-Correlation-Id: demo-orden-001
+
+{
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 4, "quantity": 3 }
+  ],
+  "total": 1.00
+}
+
+@orderId = {{createOrder.response.body.$.id}}
+
+### Detalle de la orden
+GET {{api}}/api/orders/{{orderId}}
+Authorization: Bearer {{operatorToken}}
+
+### Historial de órdenes (paginado; fechas en UTC)
+GET {{api}}/api/orders?page=1&pageSize=10&fromDate=2026-01-01T00:00:00Z
+Authorization: Bearer {{operatorToken}}
+
+### Orden sin ítems -> 422 EMPTY_ORDER
+POST {{api}}/api/orders
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "items": []
+}
+
+### Cantidad cero -> 422 INVALID_QUANTITY
+POST {{api}}/api/orders
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "items": [ { "productId": 1, "quantity": 0 } ]
+}
+
+### Producto sin stock (id 12 = Toritos de Pucará, stock 0) -> 422 INSUFFICIENT_STOCK
+POST {{api}}/api/orders
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "items": [ { "productId": 12, "quantity": 1 } ]
+}
+
+### Producto inactivo (id 13 = Mate burilado) e inexistente -> 422 con varios errores
+POST {{api}}/api/orders
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 13, "quantity": 1 },
+    { "productId": 9999, "quantity": 1 }
+  ]
+}
+
+# ---------------------------------------------------------------------
+# 5. Servicio interno (uso exclusivo de la API principal)
+# ---------------------------------------------------------------------
+
+### Sin API key -> 401
+POST {{internal}}/internal/orders/process
+Content-Type: application/json
+
+{
+  "items": [ { "productId": 1, "quantity": 1 } ]
+}
+
+### Con API key (valor de desarrollo) -> 200 con importes calculados
+POST {{internal}}/internal/orders/process
+Content-Type: application/json
+X-Internal-Api-Key: DEV-ONLY-sivepp-internal-api-key-0123456789
+
+{
+  "items": [ { "productId": 1, "quantity": 2 } ]
+}
