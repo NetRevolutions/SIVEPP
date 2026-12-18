@@ -1,0 +1,39 @@
+<div class="page narrow">
+  <div class="page-header">
+    <a mat-icon-button routerLink="/products" aria-label="Volver"><mat-icon>arrow_back</mat-icon></a>
+    <h1>Detalle de producto</h1>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (product(); as p) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>{{ p.name }}</mat-card-title>
+        <mat-card-subtitle>{{ p.categoryName }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ p.description || 'Sin descripción.' }}</p>
+        <dl class="details">
+          <dt>Precio</dt><dd>{{ p.price | currency }}</dd>
+          <dt>Stock</dt><dd [class.warn-text]="p.stock === 0">{{ p.stock }}</dd>
+          <dt>Estado</dt><dd><span class="status" [class.inactive]="!p.isActive">{{ p.isActive ? 'Activo' : 'Inactivo' }}</span></dd>
+          <dt>Creado</dt><dd>{{ p.createdAt | date: 'medium' }} por {{ p.createdBy }}</dd>
+          @if (p.updatedAt) {
+            <dt>Modificado</dt><dd>{{ p.updatedAt | date: 'medium' }} por {{ p.updatedBy }}</dd>
+          }
+        </dl>
+      </mat-card-content>
+      @if (auth.isAdmin()) {
+        <mat-card-actions align="end">
+          <button mat-button (click)="toggleActive(p)">
+            <mat-icon>{{ p.isActive ? 'block' : 'check_circle' }}</mat-icon> {{ p.isActive ? 'Desactivar' : 'Activar' }}
+          </button>
+          <a mat-flat-button [routerLink]="['/products', p.id, 'edit']"><mat-icon>edit</mat-icon> Editar</a>
+        </mat-card-actions>
+      }
+    </mat-card>
+  }
+</div>

@@ -1,0 +1,81 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Órdenes</h1>
+    <span class="spacer"></span>
+    <a mat-flat-button routerLink="/orders/new"><mat-icon>add_shopping_cart</mat-icon> Nueva orden</a>
+  </div>
+
+  <div class="filters">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Rango de fechas</mat-label>
+      <mat-date-range-input [formGroup]="range" [rangePicker]="picker">
+        <input matStartDate formControlName="start" placeholder="Desde" />
+        <input matEndDate formControlName="end" placeholder="Hasta" (dateChange)="applyFilters()" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-date-range-picker #picker />
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Estado</mat-label>
+      <mat-select [ngModel]="status()" (ngModelChange)="status.set($event); applyFilters()">
+        <mat-option [value]="null">Todos</mat-option>
+        <mat-option value="Registered">Registrada</mat-option>
+        <mat-option value="Cancelled">Anulada</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <button mat-button (click)="clearFilters()"><mat-icon>filter_alt_off</mat-icon> Limpiar</button>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  <table mat-table [dataSource]="orders()" class="mat-elevation-z1 full-width">
+    <ng-container matColumnDef="id">
+      <th mat-header-cell *matHeaderCellDef>N.º</th>
+      <td mat-cell *matCellDef="let o"><a [routerLink]="['/orders', o.id]">#{{ o.id }}</a></td>
+    </ng-container>
+    <ng-container matColumnDef="date">
+      <th mat-header-cell *matHeaderCellDef>Fecha</th>
+      <td mat-cell *matCellDef="let o">{{ o.orderDate | date: 'short' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="items">
+      <th mat-header-cell *matHeaderCellDef class="number">Ítems</th>
+      <td mat-cell *matCellDef="let o" class="number">{{ o.itemsCount }}</td>
+    </ng-container>
+    <ng-container matColumnDef="total">
+      <th mat-header-cell *matHeaderCellDef class="number">Total</th>
+      <td mat-cell *matCellDef="let o" class="number">{{ o.total | currency }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Estado</th>
+      <td mat-cell *matCellDef="let o"><span class="status">{{ statusLabel(o.status) }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="user">
+      <th mat-header-cell *matHeaderCellDef>Registrada por</th>
+      <td mat-cell *matCellDef="let o" class="muted">{{ o.createdBy }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef class="actions-cell"></th>
+      <td mat-cell *matCellDef="let o" class="actions-cell">
+        <a mat-icon-button [routerLink]="['/orders', o.id]" matTooltip="Ver detalle"><mat-icon>visibility</mat-icon></a>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell empty-row" [attr.colspan]="columns.length">No hay órdenes registradas con los filtros aplicados.</td>
+    </tr>
+  </table>
+
+  <mat-paginator
+    [length]="totalCount()"
+    [pageIndex]="page() - 1"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[5, 10, 20, 50]"
+    (page)="onPage($event)"
+    showFirstLastButtons />
+</div>

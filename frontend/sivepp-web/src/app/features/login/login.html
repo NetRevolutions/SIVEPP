@@ -1,0 +1,43 @@
+<div class="login-page">
+  <mat-card class="login-card" appearance="outlined">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    <mat-card-header>
+      <mat-icon mat-card-avatar class="login-avatar">storefront</mat-icon>
+      <mat-card-title>SIVEPP</mat-card-title>
+      <mat-card-subtitle>Sistema de Ventas de Productos Peruanos</mat-card-subtitle>
+    </mat-card-header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <mat-card-content class="form-column">
+        <mat-form-field>
+          <mat-label>Correo</mat-label>
+          <input matInput formControlName="email" type="email" autocomplete="username" />
+          @if (form.controls.email.hasError('required')) {
+            <mat-error>El correo es obligatorio.</mat-error>
+          } @else if (form.controls.email.hasError('email')) {
+            <mat-error>Ingresa un correo válido.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Contraseña</mat-label>
+          <input matInput formControlName="password" [type]="hidePassword() ? 'password' : 'text'" autocomplete="current-password" />
+          <button mat-icon-button matSuffix type="button" (click)="hidePassword.set(!hidePassword())"
+                  [attr.aria-label]="hidePassword() ? 'Mostrar contraseña' : 'Ocultar contraseña'">
+            <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+          </button>
+          @if (form.controls.password.hasError('required')) {
+            <mat-error>La contraseña es obligatoria.</mat-error>
+          }
+        </mat-form-field>
+      </mat-card-content>
+
+      <mat-card-actions>
+        <button mat-flat-button type="submit" class="full-width" [disabled]="loading()">Ingresar</button>
+      </mat-card-actions>
+    </form>
+    <p class="hint">Los usuarios de prueba están documentados en el README.</p>
+  </mat-card>
+</div>

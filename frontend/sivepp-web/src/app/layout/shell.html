@@ -1,0 +1,30 @@
+<mat-toolbar class="app-toolbar">
+  <mat-icon>storefront</mat-icon>
+  <span class="brand">SIVEPP</span>
+  <span class="brand-subtitle">Sistema de Ventas de Productos Peruanos</span>
+  <span class="spacer"></span>
+  @if (auth.user(); as user) {
+    <span class="user-info">
+      {{ user.fullName }} · <strong>{{ auth.roleLabel() }}</strong>
+    </span>
+  }
+  <button mat-icon-button (click)="auth.logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
+    <mat-icon>logout</mat-icon>
+  </button>
+</mat-toolbar>
+
+<mat-sidenav-container class="app-container">
+  <mat-sidenav mode="side" opened class="app-sidenav">
+    <mat-nav-list>
+      @for (item of menu; track item.path) {
+        <a mat-list-item [routerLink]="item.path" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+  <mat-sidenav-content class="app-content">
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>

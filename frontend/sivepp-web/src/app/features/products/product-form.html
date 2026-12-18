@@ -1,0 +1,66 @@
+<div class="page narrow">
+  <div class="page-header">
+    <a mat-icon-button routerLink="/products" aria-label="Volver"><mat-icon>arrow_back</mat-icon></a>
+    <h1>{{ isEdit() ? 'Editar producto' : 'Nuevo producto' }}</h1>
+  </div>
+
+  <mat-card appearance="outlined">
+    @if (loading() || saving()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <mat-card-content class="form-column">
+        <mat-form-field>
+          <mat-label>Nombre</mat-label>
+          <input matInput formControlName="name" maxlength="150" />
+          @if (form.controls.name.hasError('required')) {
+            <mat-error>El nombre es obligatorio.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Descripción</mat-label>
+          <textarea matInput formControlName="description" rows="3" maxlength="500"></textarea>
+          <mat-hint align="end">{{ form.controls.description.value.length }}/500</mat-hint>
+        </mat-form-field>
+
+        <div class="form-row">
+          <mat-form-field>
+            <mat-label>Precio (S/)</mat-label>
+            <input matInput type="number" formControlName="price" min="0.01" step="0.01" />
+            @if (form.controls.price.invalid) {
+              <mat-error>El precio debe ser mayor a cero.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Stock</mat-label>
+            <input matInput type="number" formControlName="stock" min="0" step="1" />
+            @if (form.controls.stock.invalid) {
+              <mat-error>El stock debe ser un entero mayor o igual a cero.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <mat-form-field>
+          <mat-label>Categoría</mat-label>
+          <mat-select formControlName="categoryId">
+            @for (c of categories(); track c.id) {
+              <mat-option [value]="c.id" [disabled]="!c.isActive">
+                {{ c.name }}{{ c.isActive ? '' : ' (inactiva)' }}
+              </mat-option>
+            }
+          </mat-select>
+          @if (form.controls.categoryId.invalid) {
+            <mat-error>Selecciona una categoría.</mat-error>
+          }
+        </mat-form-field>
+      </mat-card-content>
+
+      <mat-card-actions align="end">
+        <a mat-button routerLink="/products">Cancelar</a>
+        <button mat-flat-button type="submit" [disabled]="saving()">Guardar</button>
+      </mat-card-actions>
+    </form>
+  </mat-card>
+</div>
