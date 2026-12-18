@@ -4,6 +4,7 @@ using Jarasoft.Application;
 using Jarasoft.Application.Common.Interfaces;
 using Jarasoft.Infrastructure;
 using Jarasoft.Infrastructure.Persistence.Seed;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,7 +29,8 @@ if (app.Configuration.GetValue<bool>("Database:InitializeOnStartup"))
     await scope.ServiceProvider.GetRequiredService<DbInitializer>().InitializeAsync();
 }
 
-// El request logging va primero (más externo) para registrar el código HTTP final,
+app.UseMiddleware<CorrelationIdMiddleware>();
+// El request logging va antes del manejador de errores (más externo) para registrar el código HTTP final,
 // ya traducido por el manejador de excepciones.
 app.UseSerilogRequestLogging(options =>
     options.EnrichDiagnosticContext = (diagnostic, http) =>
@@ -48,7 +50,8 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthCheckResponseWriter.WriteAsync })
+   .AllowAnonymous();
 
 await app.RunAsync();
 

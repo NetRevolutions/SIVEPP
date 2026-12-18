@@ -1,8 +1,10 @@
 using Jarasoft.Application.Auth;
 using Jarasoft.Application.Categories;
 using Jarasoft.Application.Common.Interfaces;
+using Jarasoft.Application.Orders;
 using Jarasoft.Application.Products;
 using Jarasoft.Infrastructure.Identity;
+using Jarasoft.Infrastructure.OrderProcessing;
 using Jarasoft.Infrastructure.Persistence;
 using Jarasoft.Infrastructure.Persistence.Interceptors;
 using Jarasoft.Infrastructure.Persistence.Repositories;
@@ -47,6 +49,13 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+
+        services.AddOrderProcessingClient(configuration);
+
+        services.AddHealthChecks()
+            .AddDbContextCheck<AppDbContext>("database")
+            .AddCheck<OrderServiceHealthCheck>("order-service");
 
         services.AddJwtAuthentication(configuration);
         services.AddScoped<IAuthService, AuthService>();

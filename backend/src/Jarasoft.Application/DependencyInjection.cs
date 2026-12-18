@@ -1,5 +1,6 @@
 using FluentValidation;
 using Jarasoft.Application.Categories;
+using Jarasoft.Application.Orders;
 using Jarasoft.Application.Products;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +14,7 @@ public static class DependencyInjection
 
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IProductService, ProductService>();
+        services.AddScoped<IOrderAppService, OrderAppService>();
 
         return services;
     }

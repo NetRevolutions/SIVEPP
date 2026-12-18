@@ -19,7 +19,8 @@ internal static class ApiServiceCollectionExtensions
 
         var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
         services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy =>
-            policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+            policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()
+                  .WithExposedHeaders(Jarasoft.Contracts.InternalApi.CorrelationIdHeader)));
 
         // Protección básica contra fuerza bruta en el login: 10 intentos por minuto por IP.
         services.AddRateLimiter(options =>

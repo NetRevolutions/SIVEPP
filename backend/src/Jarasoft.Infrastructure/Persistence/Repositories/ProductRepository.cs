@@ -40,5 +40,8 @@ public sealed class ProductRepository(AppDbContext context) : IProductRepository
         return new PagedResult<Product>(items, filter.Page, filter.PageSize, total);
     }
 
+    public async Task<IReadOnlyList<Product>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
+        => await context.Products.Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken);
+
     public void Add(Product product) => context.Products.Add(product);
 }
