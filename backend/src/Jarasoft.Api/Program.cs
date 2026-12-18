@@ -28,11 +28,13 @@ if (app.Configuration.GetValue<bool>("Database:InitializeOnStartup"))
     await scope.ServiceProvider.GetRequiredService<DbInitializer>().InitializeAsync();
 }
 
-app.UseExceptionHandler();
-app.UseStatusCodePages();
+// El request logging va primero (más externo) para registrar el código HTTP final,
+// ya traducido por el manejador de excepciones.
 app.UseSerilogRequestLogging(options =>
     options.EnrichDiagnosticContext = (diagnostic, http) =>
         diagnostic.Set("User", http.User.Identity?.Name ?? "anonymous"));
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
