@@ -76,7 +76,7 @@ docker compose up -d --build
 | **Aplicación** | http://localhost:8080 |
 | Swagger de la API | http://localhost:8081/swagger |
 | Estado de los servicios | http://localhost:8081/health |
-| SQL Server (SSMS) | `127.0.0.1,14330` (no `localhost`: el puerto se publica solo en IPv4), usuario `sa`, clave `SA_PASSWORD` del archivo `.env`, con «Certificado de servidor de confianza» marcado |
+| SQL Server | `127.0.0.1,14330` (ver «Conectarse con SSMS») |
 
 Los usuarios de prueba son los de la sección 3.5. El servicio interno no publica ningún puerto: solo la API lo alcanza, dentro de la red de Docker.
 
@@ -85,6 +85,20 @@ docker compose logs -f api orderservice   # logs de ambos servicios
 docker compose down                       # detiene todo y conserva los datos
 docker compose down -v                    # detiene todo y BORRA la base de datos
 ```
+
+### Conectarse con SSMS a la base de Docker
+
+| Campo | Valor |
+|---|---|
+| Server Name | `127.0.0.1,14330` (con coma; no uses `localhost`, porque el puerto se publica solo en IPv4) |
+| Authentication | SQL Server Authentication |
+| User Name | `sa` |
+| Password | El valor de `SA_PASSWORD` en `.env` |
+| Database Name | `SIVEPP` |
+| Encrypt | Mandatory |
+| Trust Server Certificate | Marcado (el contenedor usa un certificado autofirmado) |
+
+Para comprobar los permisos mínimos, conéctate como `sivepp_orders_reader` (clave `READER_DB_PASSWORD`): puede leer `dbo.Products`, pero no `dbo.AspNetUsers` ni modificar datos.
 
 Las secciones 2 y 3 explican la ejecución **sin** Docker, para desarrollo.
 
@@ -321,6 +335,8 @@ SIVEPP/
 | Visual Studio se detiene en `orderService.CreateAsync(...)` con `ExternalServiceUnavailableException` | Solo se inició la API. Elige el perfil **«Api + OrderService»** en el desplegable de inicio (o *Configurar proyectos de inicio → Varios proyectos de inicio*). La pausa ocurre porque la excepción la captura el middleware `GlobalExceptionHandler` y no tu código; con F5 la API responde 503 normalmente |
 | El frontend muestra «No se pudo conectar con el servidor» | La API no está en el puerto 5080 |
 | Docker: `Falta SA_PASSWORD` | No existe el archivo `.env`: ejecuta `Copy-Item .env.example .env` |
+| SSMS: «The certificate chain was issued by an authority that is not trusted» | Marca **Trust Server Certificate** en el diálogo de conexión |
+| SSMS: no encuentra el servidor de Docker | Usa `127.0.0.1,14330` en lugar de `localhost,14330` |
 | Docker: `port is already allocated` | Cambia `WEB_PORT`, `API_PORT` o `SQL_PORT` en `.env` |
 | Docker: `Login failed for user 'sa'` tras cambiar `SA_PASSWORD` | La clave de `sa` se fija al crear el volumen. Vuelve a la anterior o ejecuta `docker compose down -v` (borra los datos) |
 | Error de certificado al conectar a SQL | Agrega `TrustServerCertificate=True` a la cadena de conexión |
