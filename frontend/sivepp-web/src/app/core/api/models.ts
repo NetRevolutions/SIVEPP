@@ -30,6 +30,8 @@ export interface Product extends AuditInfo {
   categoryId: number;
   categoryName: string;
   isActive: boolean;
+  /** Versión del registro; se devuelve al editar para detectar cambios simultáneos. */
+  version: string;
 }
 
 export interface SaveProductRequest {
@@ -38,6 +40,10 @@ export interface SaveProductRequest {
   price: number;
   stock: number;
   categoryId: number;
+}
+
+export interface UpdateProductRequest extends SaveProductRequest {
+  version: string;
 }
 
 export interface ProductFilter {

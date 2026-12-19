@@ -12,8 +12,9 @@ public sealed class AuthService(
     IValidator<LoginRequest> validator,
     ILogger<AuthService> logger) : IAuthService
 {
-    // Mensaje genérico: no revela si el usuario existe (evita enumeración de cuentas).
-    private const string InvalidCredentials = "Correo o contraseña incorrectos.";
+    // Mismo mensaje si el correo no existe, la contraseña es incorrecta o la cuenta está bloqueada:
+    // no revela qué correos están registrados. El motivo real queda en el log.
+    private const string InvalidCredentials = "Correo o contraseña incorrectos. Tras varios intentos fallidos, el acceso se bloquea por unos minutos.";
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
@@ -29,7 +30,7 @@ public sealed class AuthService(
         if (await userManager.IsLockedOutAsync(user))
         {
             logger.LogWarning("Intento de login sobre cuenta bloqueada {UserId}", user.Id);
-            throw new AuthenticationFailedException("La cuenta está bloqueada temporalmente por intentos fallidos. Inténtalo más tarde.");
+            throw new AuthenticationFailedException(InvalidCredentials);
         }
 
         if (!await userManager.CheckPasswordAsync(user, request.Password))

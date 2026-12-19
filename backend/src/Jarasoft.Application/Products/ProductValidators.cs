@@ -21,6 +21,16 @@ public sealed class SaveProductRequestValidator : AbstractValidator<SaveProductR
     }
 }
 
+public sealed class UpdateProductRequestValidator : AbstractValidator<UpdateProductRequest>
+{
+    public UpdateProductRequestValidator()
+    {
+        Include(new SaveProductRequestValidator());
+        RuleFor(r => r.Version)
+            .NotEmpty().WithMessage("La versión del producto es obligatoria; vuelve a cargar el producto.");
+    }
+}
+
 public sealed class ProductFilterValidator : AbstractValidator<ProductFilter>
 {
     public ProductFilterValidator()

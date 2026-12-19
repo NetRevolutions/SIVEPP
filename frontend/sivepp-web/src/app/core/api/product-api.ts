@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { PagedResult, Product, ProductFilter, SaveProductRequest } from './models';
+import { PagedResult, Product, ProductFilter, SaveProductRequest, UpdateProductRequest } from './models';
 import { toParams } from './query-params';
 
 @Injectable({ providedIn: 'root' })
@@ -21,7 +21,7 @@ export class ProductApi {
     return this.http.post<Product>(this.url, request);
   }
 
-  update(id: number, request: SaveProductRequest): Observable<Product> {
+  update(id: number, request: UpdateProductRequest): Observable<Product> {
     return this.http.put<Product>(`${this.url}/${id}`, request);
   }
 

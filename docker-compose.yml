@@ -45,7 +45,7 @@ services:
 
   # Sin "ports": solo es accesible desde la red interna de Docker.
   orderservice:
-    image: ${DOCKERHUB_NAMESPACE:-netrevolutions}/sivepp-orderservice:${SIVEPP_TAG:-1.0.0}
+    image: ${DOCKERHUB_NAMESPACE:-netrevolutions}/sivepp-orderservice:${SIVEPP_TAG:-1.0.1}
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -60,7 +60,7 @@ services:
     restart: unless-stopped
 
   api:
-    image: ${DOCKERHUB_NAMESPACE:-netrevolutions}/sivepp-api:${SIVEPP_TAG:-1.0.0}
+    image: ${DOCKERHUB_NAMESPACE:-netrevolutions}/sivepp-api:${SIVEPP_TAG:-1.0.1}
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -90,7 +90,7 @@ services:
     restart: unless-stopped
 
   web:
-    image: ${DOCKERHUB_NAMESPACE:-netrevolutions}/sivepp-web:${SIVEPP_TAG:-1.0.0}
+    image: ${DOCKERHUB_NAMESPACE:-netrevolutions}/sivepp-web:${SIVEPP_TAG:-1.0.1}
     build:
       context: frontend/sivepp-web
     ports:

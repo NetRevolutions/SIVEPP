@@ -4,7 +4,10 @@ using Jarasoft.Application.Auth;
 using Jarasoft.Application.Categories;
 using Jarasoft.Application.Common.Models;
 using Jarasoft.Application.Products;
+using Jarasoft.Infrastructure.Identity;
 using Jarasoft.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Jarasoft.IntegrationTests;
 
@@ -19,7 +22,50 @@ public sealed class AuthAndCatalogTests(SivepTestApp app)
         var response = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(SivepTestApp.AdminEmail, "Incorrecta#1"));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Equal("Correo o contraseña incorrectos.", (await response.ReadJsonAsync()).GetProperty("detail").GetString());
+        Assert.StartsWith("Correo o contraseña incorrectos.", (await response.ReadJsonAsync()).GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task Login_WithLockedAccount_ReturnsSameResponseAsUnknownEmail()
+    {
+        const string email = "bloqueado@test.pe";
+        using (var scope = app.Api.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = new ApplicationUser { UserName = email, Email = email, FullName = "Bloqueado" };
+            Assert.True((await users.CreateAsync(user, SivepTestApp.Password)).Succeeded);
+            await users.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddMinutes(5));
+        }
+
+        var client = await app.CreateClientAsync();
+        var locked = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, SivepTestApp.Password));
+        var unknown = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest("noexiste@test.pe", SivepTestApp.Password));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, locked.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
+        Assert.Equal(
+            (await unknown.ReadJsonAsync()).GetProperty("detail").GetString(),
+            (await locked.ReadJsonAsync()).GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task UpdateProduct_ChecksVersion()
+    {
+        var client = await app.CreateClientAsync(SivepTestApp.AdminEmail);
+        var categories = await client.GetFromJsonAsync<List<CategoryDto>>("/api/categories", SivepTestApp.Json);
+        var created = await (await client.PostAsJsonAsync("/api/products",
+                new SaveProductRequest("Producto versionado", null, 10m, 5, categories![0].Id)))
+            .Content.ReadFromJsonAsync<ProductDto>(SivepTestApp.Json);
+        var url = $"/api/products/{created!.Id}";
+        var valid = new UpdateProductRequest(created.Name, null, 12m, 5, created.CategoryId, created.Version);
+
+        var missing = await client.PutAsJsonAsync(url, valid with { Version = null });
+        var outdated = await client.PutAsJsonAsync(url, valid with { Version = "AAAAAAAAAAE=" });
+        var current = await client.PutAsJsonAsync(url, valid);
+
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, outdated.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, current.StatusCode);
     }
 
     [Fact]

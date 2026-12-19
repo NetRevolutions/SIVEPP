@@ -140,11 +140,12 @@ Content-Type: application/json
 
 @productId = {{createProduct.response.body.$.id}}
 
-### Ver producto
+### Ver producto (su "version" se envía al editar)
+# @name getProduct
 GET {{api}}/api/products/{{productId}}
 Authorization: Bearer {{operatorToken}}
 
-### Editar producto
+### Editar producto (ejecutar antes "Ver producto"; repetirlo con la misma versión -> 409)
 PUT {{api}}/api/products/{{productId}}
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -154,7 +155,8 @@ Content-Type: application/json
   "description": "Maca de Junín, en polvo.",
   "price": 31.50,
   "stock": 45,
-  "categoryId": {{categoryId}}
+  "categoryId": {{categoryId}},
+  "version": "{{getProduct.response.body.$.version}}"
 }
 
 ### Crear producto inválido -> 400 con errores por campo

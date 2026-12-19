@@ -33,9 +33,15 @@ public sealed class ProductsController(IProductService productService) : Control
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 
+    /// <summary>Edita el producto. Requiere la versión obtenida al consultarlo; si ya no es la vigente, responde 409.</summary>
     [HttpPut("{id:int}")]
     [Authorize(Roles = AppRoles.Admin)]
-    public async Task<ActionResult<ProductDto>> Update(int id, SaveProductRequest request, CancellationToken ct)
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ProductDto>> Update(int id, UpdateProductRequest request, CancellationToken ct)
         => Ok(await productService.UpdateAsync(id, request, ct));
 
     [HttpPatch("{id:int}/deactivate")]

@@ -13,6 +13,7 @@ public sealed class ProductService(
     ICategoryRepository categories,
     IUnitOfWork unitOfWork,
     IValidator<SaveProductRequest> saveValidator,
+    IValidator<UpdateProductRequest> updateValidator,
     IValidator<ProductFilter> filterValidator) : IProductService
 {
     public async Task<PagedResult<ProductDto>> SearchAsync(ProductFilter filter, CancellationToken cancellationToken = default)
@@ -37,10 +38,18 @@ public sealed class ProductService(
         return await GetByIdAsync(product.Id, cancellationToken);
     }
 
-    public async Task<ProductDto> UpdateAsync(int id, SaveProductRequest request, CancellationToken cancellationToken = default)
+    public async Task<ProductDto> UpdateAsync(int id, UpdateProductRequest request, CancellationToken cancellationToken = default)
     {
-        await saveValidator.ValidateAndThrowAsync(request, cancellationToken);
+        await updateValidator.ValidateAndThrowAsync(request, cancellationToken);
         var product = await GetRequiredAsync(id, cancellationToken);
+
+        // Detecta cambios ocurridos mientras el usuario editaba (otra edición o una venta que descontó stock).
+        // Los que ocurran entre esta lectura y el guardado los detecta el rowversion en SaveChanges.
+        if (VersionOf(product) != request.Version)
+        {
+            throw new ConflictException(
+                "El producto cambió desde que lo abriste (otra edición o una venta). Recarga la página y vuelve a aplicar tus cambios.");
+        }
 
         if (product.CategoryId != request.CategoryId)
         {
@@ -86,5 +95,7 @@ public sealed class ProductService(
 
     private static ProductDto ToDto(Product p) => new(
         p.Id, p.Name, p.Description, p.Price, p.Stock, p.CategoryId, p.Category?.Name ?? string.Empty,
-        p.IsActive, p.CreatedAt, p.CreatedBy, p.UpdatedAt, p.UpdatedBy);
+        p.IsActive, p.CreatedAt, p.CreatedBy, p.UpdatedAt, p.UpdatedBy, VersionOf(p));
+
+    private static string VersionOf(Product p) => Convert.ToBase64String(p.RowVersion);
 }

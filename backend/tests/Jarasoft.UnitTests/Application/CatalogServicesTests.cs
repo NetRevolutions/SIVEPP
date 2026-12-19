@@ -41,8 +41,7 @@ public class CatalogServicesTests
         var inactive = new Category("Temporada");
         inactive.Deactivate(hasActiveProducts: false);
         _categories.GetByIdAsync(5, Arg.Any<CancellationToken>()).Returns(inactive);
-        var sut = new ProductService(_products, _categories, _unitOfWork,
-            new SaveProductRequestValidator(), new ProductFilterValidator());
+        var sut = CreateProductService();
 
         var ex = await Assert.ThrowsAsync<DomainException>(
             () => sut.CreateAsync(new SaveProductRequest("Panetón", null, 25m, 10, 5)));
@@ -54,8 +53,7 @@ public class CatalogServicesTests
     [Fact]
     public async Task CreateProduct_WithInvalidData_ThrowsValidationErrorsForEachField()
     {
-        var sut = new ProductService(_products, _categories, _unitOfWork,
-            new SaveProductRequestValidator(), new ProductFilterValidator());
+        var sut = CreateProductService();
 
         var ex = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
             () => sut.CreateAsync(new SaveProductRequest("", null, -1m, -1, 0)));
@@ -64,4 +62,18 @@ public class CatalogServicesTests
             ["CategoryId", "Name", "Price", "Stock"],
             ex.Errors.Select(e => e.PropertyName).Distinct().Order());
     }
+
+    [Fact]
+    public async Task UpdateProduct_WithOutdatedVersion_ThrowsConflictAndDoesNotSave()
+    {
+        _products.GetByIdAsync(7, Arg.Any<CancellationToken>()).Returns(new Product("Café", null, 20m, 10, 1));
+
+        await Assert.ThrowsAsync<ConflictException>(() => CreateProductService().UpdateAsync(
+            7, new UpdateProductRequest("Café", null, 30m, 10, 1, "version-anterior")));
+
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private ProductService CreateProductService() => new(_products, _categories, _unitOfWork,
+        new SaveProductRequestValidator(), new UpdateProductRequestValidator(), new ProductFilterValidator());
 }

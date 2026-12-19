@@ -241,7 +241,7 @@ Todos requieren JWT (`Authorization: Bearer <token>`), salvo el login y `/health
 | PATCH | `/api/categories/{id}/deactivate`, `/activate` | Admin | Desactivar y activar |
 | GET | `/api/products?search=&categoryId=&isActive=&page=&pageSize=` | Autenticado | Búsqueda filtrada y paginada |
 | GET | `/api/products/{id}` | Autenticado | Detalle |
-| POST / PUT | `/api/products`, `/api/products/{id}` | Admin | Crear y editar |
+| POST / PUT | `/api/products`, `/api/products/{id}` | Admin | Crear y editar. El PUT exige la `version` obtenida al consultar el producto |
 | PATCH | `/api/products/{id}/deactivate`, `/activate` | Admin | Desactivar y activar |
 | GET | `/api/orders?fromDate=&toDate=&status=&page=&pageSize=` | Autenticado | Historial paginado (fechas en UTC) |
 | GET | `/api/orders/{id}` | Autenticado | Detalle con ítems |
@@ -257,7 +257,7 @@ Todos requieren JWT (`Authorization: Bearer <token>`), salvo el login y `/health
 | 401 | Sin token, token inválido o expirado, o credenciales incorrectas |
 | 403 | El rol no tiene permiso |
 | 404 | Recurso inexistente |
-| 409 | Nombre duplicado o conflicto de concurrencia (el stock cambió) |
+| 409 | Nombre duplicado o conflicto de concurrencia (el producto cambió por otra edición o una venta) |
 | 422 | Regla de negocio incumplida; en órdenes, `errors` trae `code` y `message` por cada problema |
 | 503 | El servicio interno no está disponible |
 
@@ -274,6 +274,7 @@ Toda respuesta incluye `traceId`, igual al header `X-Correlation-Id`, que sirve 
 | No registrar una orden sin ítems | Servicio interno (`OrderProcessor`) y dominio (`Order`) |
 | Cantidades mayores a cero | Servicio interno, dominio (`OrderItem`) y `CHECK` en la BD |
 | Stock suficiente | Servicio interno (validación). Al guardar, el dominio (`Product.DecreaseStock`) y el `rowversion` protegen contra ventas simultáneas |
+| No sobrescribir cambios simultáneos de un producto | `ProductService.UpdateAsync` compara la `version` enviada; el `rowversion` cubre el instante del guardado |
 | Total calculado en backend | Servicio interno. El cliente solo envía producto y cantidad; si manda un total, se ignora |
 | No desactivar una categoría con productos activos | Dominio (`Category.Deactivate`), con consulta previa en `CategoryService` |
 | Producto solo en una categoría activa | `ProductService` (al crear, cambiar de categoría o reactivar) |
@@ -284,7 +285,7 @@ Toda respuesta incluye `traceId`, igual al header `X-Correlation-Id`, que sirve 
 ## 6. Pruebas
 
 ```powershell
-# Backend: 34 unitarias + 15 de integración (no requieren SQL Server ni servicios levantados)
+# Backend: 35 unitarias + 17 de integración (no requieren SQL Server ni servicios levantados)
 dotnet test SIVEPP.sln
 ```
 
@@ -334,7 +335,7 @@ SIVEPP/
 
 - Toda la aplicación requiere autenticación. JWT firmado con HMAC-SHA256, con validación de emisor, audiencia y expiración.
 - Roles `Admin` y `Operator` aplicados en el backend con `[Authorize(Roles = ...)]`. El frontend solo oculta opciones; nunca decide permisos.
-- Política de contraseñas de Identity, bloqueo de cuenta tras 5 intentos fallidos, mensaje genérico ante credenciales incorrectas y rate limiting en el login.
+- Política de contraseñas de Identity, bloqueo de cuenta tras 5 intentos fallidos, mismo mensaje ante credenciales incorrectas o cuenta bloqueada, y rate limiting en el login.
 - Validación robusta en el backend con FluentValidation, invariantes del dominio y `CHECK` en la base de datos.
 - **Comunicación entre servicios:** API key compartida en el header `X-Internal-Api-Key`, comparada en tiempo constante. El servicio interno escucha solo en localhost y nunca lo llama el frontend.
 - **Secretos:** la clave JWT, la API key y las credenciales semilla se leen de configuración. Los valores del repositorio están marcados `DEV-ONLY`; en otros ambientes se definen por variables de entorno (`Jwt__SigningKey`, `OrderService__ApiKey`, `InternalApi__ApiKey`). Se validan al arrancar: mínimo 32 caracteres.

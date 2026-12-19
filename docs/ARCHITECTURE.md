@@ -65,6 +65,8 @@ Entre la validación del servicio interno y el guardado de la API puede ocurrir 
 2. `Products.RowVersion` (rowversion de SQL Server) es un token de concurrencia. Si otro proceso modificó el producto, EF lanza `DbUpdateConcurrencyException`, y `UnitOfWork` la traduce a **409** («el registro fue modificado; inténtalo nuevamente»).
 3. La orden, su detalle y el descuento de stock se guardan en **un solo `SaveChanges`**, es decir, en una transacción.
 
+El mismo token protege la **edición de productos**. `ProductDto.Version` expone el `RowVersion`, y el `PUT` debe devolverlo. Si ya no es el vigente, porque hubo otra edición o una venta mientras el usuario tenía el formulario abierto, la API responde **409** en lugar de sobrescribir el cambio. Sin esto, guardar un formulario antiguo podía restaurar un stock ya vendido.
+
 - **Alternativa descartada:** bloqueos pesimistas (`UPDLOCK`), por más complejos y con peor concurrencia.
 
 ### D6. Total calculado en el backend
@@ -75,7 +77,7 @@ El frontend envía **solo** `productId` y `quantity`. El precio se toma de la ba
 |---|---|
 | Autenticación | ASP.NET Core Identity (hash de contraseñas, bloqueo tras 5 intentos) + JWT HMAC-SHA256 de 60 min |
 | Autorización | Roles `Admin` y `Operator` con `[Authorize(Roles=...)]` en el backend; el frontend solo adapta la UI |
-| Fuerza bruta | Rate limiting en el login (10 por minuto por IP) y mensaje genérico ante credenciales incorrectas |
+| Fuerza bruta | Rate limiting en el login (10 por minuto por IP) y el mismo mensaje si el correo no existe, la contraseña es incorrecta o la cuenta está bloqueada |
 | Entrada | FluentValidation + invariantes del dominio + `CHECK` en la BD; consultas parametrizadas (EF y Dapper) |
 | API ↔ servicio interno | API key en header, comparada en **tiempo constante** (`CryptographicOperations.FixedTimeEquals`); el servicio escucha solo en localhost |
 | Secretos | Fuera del código: configuración por ambiente y variables de entorno. Los valores del repo son `DEV-ONLY`. `ValidateOnStart` impide arrancar con claves vacías o cortas |
@@ -160,6 +162,8 @@ El frontend envía **solo** `productId` y `quantity`. El precio se toma de la ba
 | Docker sin HTTPS | Tráfico en claro, limitado a `localhost` | TLS en el reverse proxy al desplegar en un servidor |
 | API key estática entre servicios | Rotarla requiere redeploy | JWT de servicio (client credentials) o mTLS; secretos en un vault (Azure Key Vault) |
 | Token JWT en `sessionStorage` | Expuesto ante un XSS | Cookie `HttpOnly` + `SameSite` con patrón BFF; refresh tokens con rotación |
+| El login responde más rápido si el correo no existe o la cuenta está bloqueada, porque no calcula el hash | Midiendo tiempos se podría inferir qué correos existen; el rate limiting lo dificulta | Calcular siempre un hash, aunque el usuario no exista |
+| La edición de categorías no controla versión | Si dos administradores renombran la misma, gana el último | Aplicar el mismo `rowversion` de productos |
 | Sin anulación de órdenes | No se puede revertir una venta | Endpoint de anulación con devolución de stock y auditoría |
 | Auditoría solo «quién y cuándo» | No guarda el valor anterior | Tabla de historial de cambios (audit trail) o temporal tables de SQL Server |
 | Sin pruebas E2E del frontend | El flujo UI se probó manualmente | Playwright para el recorrido login → orden → detalle |

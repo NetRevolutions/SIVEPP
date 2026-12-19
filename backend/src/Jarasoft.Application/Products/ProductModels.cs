@@ -14,9 +14,18 @@ public sealed record ProductDto(
     DateTime CreatedAt,
     string CreatedBy,
     DateTime? UpdatedAt,
-    string? UpdatedBy);
+    string? UpdatedBy,
+    string Version);
 
-public sealed record SaveProductRequest(string Name, string? Description, decimal Price, int Stock, int CategoryId);
+public record SaveProductRequest(string Name, string? Description, decimal Price, int Stock, int CategoryId);
+
+/// <summary>
+/// Edición de un producto. <paramref name="Version"/> es la versión que el usuario tenía en pantalla
+/// (<see cref="ProductDto.Version"/>): si ya no es la vigente, la edición se rechaza con 409.
+/// </summary>
+public sealed record UpdateProductRequest(
+    string Name, string? Description, decimal Price, int Stock, int CategoryId, string? Version)
+    : SaveProductRequest(Name, Description, Price, Stock, CategoryId);
 
 /// <summary>Filtros de búsqueda de productos.</summary>
 public sealed record ProductFilter : PagedQuery

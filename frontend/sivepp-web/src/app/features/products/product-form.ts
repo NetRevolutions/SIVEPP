@@ -34,6 +34,9 @@ export class ProductForm implements OnInit {
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
 
+  /** Versión cargada al abrir el formulario; la API rechaza la edición (409) si ya cambió. */
+  private version = '';
+
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ['', [Validators.required, Validators.maxLength(150)]],
     description: ['', Validators.maxLength(500)],
@@ -51,15 +54,16 @@ export class ProductForm implements OnInit {
       this.productApi
         .get(+id)
         .pipe(finalize(() => this.loading.set(false)))
-        .subscribe((p) =>
+        .subscribe((p) => {
+          this.version = p.version;
           this.form.setValue({
             name: p.name,
             description: p.description ?? '',
             price: p.price,
             stock: p.stock,
             categoryId: p.categoryId,
-          }),
-        );
+          });
+        });
     }
   }
 
@@ -74,7 +78,7 @@ export class ProductForm implements OnInit {
     const id = this.id();
 
     this.saving.set(true);
-    (id ? this.productApi.update(+id, request) : this.productApi.create(request))
+    (id ? this.productApi.update(+id, { ...request, version: this.version }) : this.productApi.create(request))
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe((product) => {
         this.notifier.success(id ? 'Producto actualizado.' : 'Producto creado.');

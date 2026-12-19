@@ -51,7 +51,7 @@ La IA propuso opciones con sus pros y contras; **la decisión final fue del auto
 No se aceptó código sin verificarlo. En cada fase:
 
 1. **Compilación sin warnings:** se trataron los warnings de los analizadores (`AnalysisLevel latest-recommended`) en lugar de ignorarlos.
-2. **Pruebas automatizadas:** 34 unitarias + 15 de integración en backend y 5 en frontend, todas en verde.
+2. **Pruebas automatizadas:** 35 unitarias + 17 de integración en backend y 5 en frontend, todas en verde.
 3. **Pruebas end-to-end manuales contra la base real:** scripts que recorrieron cada endpoint con los casos felices y de error (401, 403, 409, 422, 503), verificando códigos HTTP, mensajes y efectos en la BD (stock descontado, auditoría, datos semilla) mediante consultas SQL directas.
 4. **Revisión de logs:** se confirmó que los códigos HTTP registrados eran los reales y que el `CorrelationId` aparecía en ambos servicios.
 5. **Verificación visual del frontend** en el navegador: login con ambos roles, registro de orden válida, orden rechazada por stock, historial, categorías y bloqueo de pantallas de administración para el operador.
@@ -70,6 +70,8 @@ Estos problemas se encontraron **al probar** (no los detectó la compilación) y
 | 6 | Tras agregar una línea en «Nueva orden», el formulario mostraba un error de validación vacío | `resetForm()` en lugar de `reset()`, que también limpia el estado «enviado» |
 | 7 | Un script de prueba en PowerShell 5.1 leyó mal los acentos y creó datos basura («CafÃ©…») | Script guardado con BOM UTF-8 y limpieza de los datos de prueba |
 | 8 | En Docker, el segundo `docker compose up` fallaba: SQL Server se declaraba listo antes de terminar de recuperar la base existente | `init.sh` espera a que `SIVEPP` acepte conexiones; se verificó con dos recreaciones seguidas |
+| 9 | El login devolvía un mensaje distinto si la cuenta estaba bloqueada, lo que revelaba que el correo existía. Se detectó al repasar el código después de la entrega | Mismo mensaje en todos los casos; el motivo real queda solo en el log |
+| 10 | Al editar un producto ganaba el último en guardar: se podía pisar otra edición o restaurar stock ya vendido. Se detectó en el mismo repaso | El `RowVersion` viaja al frontend como `version` y la API responde 409 si cambió; se verificó contra SQL Server y en la UI |
 
 ## 7. Ajustes solicitados por el autor tras probar la solución
 
