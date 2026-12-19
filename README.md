@@ -76,7 +76,7 @@ docker compose up -d --build
 | **Aplicación** | http://localhost:8080 |
 | Swagger de la API | http://localhost:8081/swagger |
 | Estado de los servicios | http://localhost:8081/health |
-| SQL Server (SSMS) | `localhost,14330`, usuario `sa`, clave `SA_PASSWORD` del archivo `.env` |
+| SQL Server (SSMS) | `127.0.0.1,14330` (no `localhost`: el puerto se publica solo en IPv4), usuario `sa`, clave `SA_PASSWORD` del archivo `.env`, con «Certificado de servidor de confianza» marcado |
 
 Los usuarios de prueba son los de la sección 3.5. El servicio interno no publica ningún puerto: solo la API lo alcanza, dentro de la red de Docker.
 
