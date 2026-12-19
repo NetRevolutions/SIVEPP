@@ -71,11 +71,15 @@ Estos problemas se encontraron **al probar** (no los detectó la compilación) y
 | 7 | Un script de prueba en PowerShell 5.1 leyó mal los acentos y creó datos basura («CafÃ©…») | Script guardado con BOM UTF-8 y limpieza de los datos de prueba |
 | 8 | En Docker, el segundo `docker compose up` fallaba: SQL Server se declaraba listo antes de terminar de recuperar la base existente | `init.sh` espera a que `SIVEPP` acepte conexiones; se verificó con dos recreaciones seguidas |
 
-## 7. Ajustes y revisión manual del autor
+## 7. Ajustes solicitados por el autor tras probar la solución
 
-> **Sección a completar por el autor** antes de la entrega: registra aquí los cambios que hiciste a mano sobre el código generado (refactors, renombres, ajustes de reglas o de UI), las partes que revisaste línea por línea y cualquier decisión que tomaste distinta a la propuesta de la IA.
+Con los contenedores en ejecución, el autor probó el acceso a la base de datos con SQL Server Management Studio (SSMS) y pidió los siguientes cambios. La IA los redactó y el autor los aprobó.
 
-- *(pendiente)*
+| # | Qué motivó el cambio | Ajuste solicitado | Commit |
+|---|---|---|---|
+| 1 | El autor pidió probar la conexión con SSMS. El servidor documentado por la IA (`localhost,14330`) no respondía: el puerto se publica solo en IPv4 y Windows resuelve `localhost` primero como IPv6 | Corregir el README a `127.0.0.1,14330` | `550fdce` |
+| 2 | El autor se conectó con SSMS usando los datos corregidos y la opción *Trust Server Certificate* | Actualizar el README: guía de conexión campo por campo y solución de los dos errores encontrados | `7504ad5` |
+| 3 | El proyecto se entrega para evaluar su arquitectura, y el evaluador necesita acceder sin buscar las claves en los archivos de configuración | Documentar los usuarios y contraseñas de prueba de la aplicación y de la base de datos, con los permisos de cada uno | `5498b6c` |
 
 ## 8. Criterio general
 
