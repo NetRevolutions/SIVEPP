@@ -78,13 +78,34 @@ docker compose up -d --build
 | Estado de los servicios | http://localhost:8081/health |
 | SQL Server | `127.0.0.1,14330` (ver «Conectarse con SSMS») |
 
-Los usuarios de prueba son los de la sección 3.5. El servicio interno no publica ningún puerto: solo la API lo alcanza, dentro de la red de Docker.
+El servicio interno no publica ningún puerto: solo la API lo alcanza, dentro de la red de Docker.
 
 ```powershell
 docker compose logs -f api orderservice   # logs de ambos servicios
 docker compose down                       # detiene todo y conserva los datos
 docker compose down -v                    # detiene todo y BORRA la base de datos
 ```
+
+### Credenciales de prueba
+
+> Son valores de **demostración**, publicados a propósito para facilitar la evaluación. Solo sirven en el entorno local: los puertos se publican en `127.0.0.1`. Se definen en `.env.example` y deben cambiarse en cualquier otro ambiente.
+
+**Usuarios de la aplicación** (http://localhost:8080 y Swagger)
+
+| Rol | Usuario | Contraseña | Permisos |
+|---|---|---|---|
+| Admin | `admin@sivepp.pe` | `Admin#2026` | Administrar categorías y productos; registrar y consultar órdenes |
+| Operator | `operador@sivepp.pe` | `Operador#2026` | Consultar el catálogo; registrar y consultar órdenes |
+
+**Usuarios de la base de datos** (SQL Server de Docker, `127.0.0.1,14330`, base `SIVEPP`)
+
+| Usuario | Contraseña | Variable en `.env` | Quién lo usa | Permisos |
+|---|---|---|---|---|
+| `sa` | `DemoOnly-Sa-2026` | `SA_PASSWORD` | Inicialización (`db-init`) y administración | Control total |
+| `sivepp_api` | `DemoOnly-Api-2026` | `API_DB_PASSWORD` | API principal | Leer y escribir datos, sin modificar el esquema |
+| `sivepp_orders_reader` | `DemoOnly-Reader-2026` | `READER_DB_PASSWORD` | Servicio interno | Solo leer `dbo.Products` |
+
+Sin Docker, la base usa autenticación de Windows y no requiere estos usuarios.
 
 ### Conectarse con SSMS a la base de Docker
 
@@ -93,12 +114,12 @@ docker compose down -v                    # detiene todo y BORRA la base de dato
 | Server Name | `127.0.0.1,14330` (con coma; no uses `localhost`, porque el puerto se publica solo en IPv4) |
 | Authentication | SQL Server Authentication |
 | User Name | `sa` |
-| Password | El valor de `SA_PASSWORD` en `.env` |
+| Password | `DemoOnly-Sa-2026` |
 | Database Name | `SIVEPP` |
 | Encrypt | Mandatory |
 | Trust Server Certificate | Marcado (el contenedor usa un certificado autofirmado) |
 
-Para comprobar los permisos mínimos, conéctate como `sivepp_orders_reader` (clave `READER_DB_PASSWORD`): puede leer `dbo.Products`, pero no `dbo.AspNetUsers` ni modificar datos.
+Para comprobar los permisos mínimos, conéctate como `sivepp_orders_reader`: puede leer `dbo.Products`, pero no `dbo.AspNetUsers` ni modificar datos.
 
 Las secciones 2 y 3 explican la ejecución **sin** Docker, para desarrollo.
 
