@@ -1,5 +1,7 @@
 # SIVEPP — Sistema de Ventas de Productos Peruanos
 
+**Autor:** Jose Rodriguez Arruela
+
 Aplicación full stack para la gestión de **catálogo (categorías y productos) y órdenes de venta**, construida como prueba técnica con una arquitectura multi-servicio:
 
 - **Frontend:** Angular 22 + Angular Material.

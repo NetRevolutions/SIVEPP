@@ -5,7 +5,9 @@
     <LangVersion>12.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <Authors>Jose Rodriguez Arruela</Authors>
     <Company>Jarasoft</Company>
+    <Copyright>© 2026 Jose Rodriguez Arruela</Copyright>
     <Product>SIVEPP - Sistema de Ventas de Productos Peruanos</Product>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest-recommended</AnalysisLevel>

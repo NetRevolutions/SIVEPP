@@ -1,6 +1,7 @@
 {
   "name": "sivepp-web",
   "version": "0.0.0",
+  "author": "Jose Rodriguez Arruela",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
