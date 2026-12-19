@@ -21,6 +21,7 @@ El desarrollo se hizo **por fases pequeñas y verificables**. Al terminar cada f
 | 5 | Pruebas unitarias y de integración | `test: pruebas unitarias…` |
 | 6 | Frontend Angular + Angular Material | `feat: frontend Angular 22…` |
 | 7 | Documentación y archivo `.http` | `docs: …` |
+| 9 | Docker Compose, imágenes y logins SQL de mínimo privilegio | `feat: ejecución completa con Docker…` |
 
 Los commits en los que participó la IA llevan el trailer `Co-Authored-By: Claude`.
 
@@ -68,6 +69,7 @@ Estos problemas se encontraron **al probar** (no los detectó la compilación) y
 | 5 | En algunas pantallas, el menú lateral tapaba el contenido porque los estilos de Material cargaban después de los globales | Uso de la variable CSS del componente (`--mat-sidenav-container-width`) |
 | 6 | Tras agregar una línea en «Nueva orden», el formulario mostraba un error de validación vacío | `resetForm()` en lugar de `reset()`, que también limpia el estado «enviado» |
 | 7 | Un script de prueba en PowerShell 5.1 leyó mal los acentos y creó datos basura («CafÃ©…») | Script guardado con BOM UTF-8 y limpieza de los datos de prueba |
+| 8 | En Docker, el segundo `docker compose up` fallaba: SQL Server se declaraba listo antes de terminar de recuperar la base existente | `init.sh` espera a que `SIVEPP` acepte conexiones; se verificó con dos recreaciones seguidas |
 
 ## 7. Ajustes y revisión manual del autor
 

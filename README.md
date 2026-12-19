@@ -58,6 +58,38 @@ sequenceDiagram
 
 ---
 
+## Inicio rápido con Docker
+
+Es la forma más corta de ver la aplicación completa. Solo necesitas **Docker Desktop** (o Docker Engine con Compose v2) con unos 4 GB de memoria disponibles; no hace falta instalar .NET, Node ni SQL Server.
+
+```powershell
+git clone https://github.com/NetRevolutions/SIVEPP.git
+cd SIVEPP
+Copy-Item .env.example .env
+docker compose up -d --build
+```
+
+> Para usar las imágenes ya publicadas en DockerHub en lugar de compilar, cambia el último comando por `docker compose pull` y luego `docker compose up -d --no-build`.
+
+| Qué | URL |
+|---|---|
+| **Aplicación** | http://localhost:8080 |
+| Swagger de la API | http://localhost:8081/swagger |
+| Estado de los servicios | http://localhost:8081/health |
+| SQL Server (SSMS) | `localhost,14330`, usuario `sa`, clave `SA_PASSWORD` del archivo `.env` |
+
+Los usuarios de prueba son los de la sección 3.5. El servicio interno no publica ningún puerto: solo la API lo alcanza, dentro de la red de Docker.
+
+```powershell
+docker compose logs -f api orderservice   # logs de ambos servicios
+docker compose down                       # detiene todo y conserva los datos
+docker compose down -v                    # detiene todo y BORRA la base de datos
+```
+
+Las secciones 2 y 3 explican la ejecución **sin** Docker, para desarrollo.
+
+---
+
 ## 2. Prerrequisitos
 
 | Herramienta | Versión | Comprobar |
@@ -240,6 +272,8 @@ SIVEPP/
 ├─ Directory.Build.props              Configuración común (net8.0, nullable, analizadores)
 ├─ database/01-schema.sql             Script SQL idempotente generado desde las migraciones
 ├─ docs/                              Arquitectura y uso de IA
+├─ docker-compose.yml / .env.example  Entorno completo en contenedores
+├─ docker/sql/                        Creación de la BD y logins con mínimo privilegio
 ├─ backend/
 │  ├─ src/
 │  │  ├─ Jarasoft.Domain              Entidades, invariantes, DomainException
@@ -286,4 +320,7 @@ SIVEPP/
 | Registrar una orden devuelve 503 | Igual que el caso anterior: el servicio interno no responde |
 | Visual Studio se detiene en `orderService.CreateAsync(...)` con `ExternalServiceUnavailableException` | Solo se inició la API. Elige el perfil **«Api + OrderService»** en el desplegable de inicio (o *Configurar proyectos de inicio → Varios proyectos de inicio*). La pausa ocurre porque la excepción la captura el middleware `GlobalExceptionHandler` y no tu código; con F5 la API responde 503 normalmente |
 | El frontend muestra «No se pudo conectar con el servidor» | La API no está en el puerto 5080 |
+| Docker: `Falta SA_PASSWORD` | No existe el archivo `.env`: ejecuta `Copy-Item .env.example .env` |
+| Docker: `port is already allocated` | Cambia `WEB_PORT`, `API_PORT` o `SQL_PORT` en `.env` |
+| Docker: `Login failed for user 'sa'` tras cambiar `SA_PASSWORD` | La clave de `sa` se fija al crear el volumen. Vuelve a la anterior o ejecuta `docker compose down -v` (borra los datos) |
 | Error de certificado al conectar a SQL | Agrega `TrustServerCertificate=True` a la cadena de conexión |

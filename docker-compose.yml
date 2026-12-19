@@ -1,0 +1,110 @@
+# SIVEPP completo: SQL Server + servicio interno + API + frontend.
+#   cp .env.example .env
+#   docker compose up -d --build      (compila desde el código)
+#   docker compose pull && docker compose up -d --no-build      (usa las imágenes de DockerHub)
+name: sivepp
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Falta SA_PASSWORD. Copia .env.example como .env}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    ports:
+      - "127.0.0.1:${SQL_PORT:-14330}:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1' > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 20
+    restart: unless-stopped
+
+  # Tarea de una sola ejecución: crea la base, aplica el esquema y configura los logins.
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    entrypoint: ["/bin/bash", "/docker-sql/init.sh"]
+    environment:
+      SQL_HOST: sqlserver
+      SQLCMDPASSWORD: ${SA_PASSWORD:?}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?}
+      READER_DB_PASSWORD: ${READER_DB_PASSWORD:?}
+    volumes:
+      - ./docker/sql:/docker-sql:ro
+      - ./database:/database:ro
+    networks: [backend]
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    restart: "no"
+
+  # Sin "ports": solo es accesible desde la red interna de Docker.
+  orderservice:
+    image: ${DOCKERHUB_NAMESPACE:-netrevolutions}/sivepp-orderservice:${SIVEPP_TAG:-1.0.0}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: orderservice
+    environment:
+      ConnectionStrings__CatalogDb: "Server=sqlserver;Database=SIVEPP;User Id=sivepp_orders_reader;Password=${READER_DB_PASSWORD:?};TrustServerCertificate=True;Application Name=Jarasoft.OrderService"
+      InternalApi__ApiKey: ${INTERNAL_API_KEY:?}
+    networks: [backend]
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  api:
+    image: ${DOCKERHUB_NAMESPACE:-netrevolutions}/sivepp-api:${SIVEPP_TAG:-1.0.0}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
+    environment:
+      # Development habilita Swagger para la revisión; la imagen no contiene appsettings.Development.json.
+      ASPNETCORE_ENVIRONMENT: ${API_ENVIRONMENT:-Development}
+      # Usa la IP real que informa nginx (rate limiting del login por cliente).
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      ConnectionStrings__SivepDb: "Server=sqlserver;Database=SIVEPP;User Id=sivepp_api;Password=${API_DB_PASSWORD:?};TrustServerCertificate=True;Application Name=Jarasoft.Api"
+      Database__InitializeOnStartup: "true"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?}
+      OrderService__BaseUrl: http://orderservice:8080
+      OrderService__ApiKey: ${INTERNAL_API_KEY:?}
+      Seed__Admin__Email: admin@sivepp.pe
+      Seed__Admin__FullName: Administrador SIVEPP
+      Seed__Admin__Password: ${SEED_ADMIN_PASSWORD:?}
+      Seed__Operator__Email: operador@sivepp.pe
+      Seed__Operator__FullName: Operador SIVEPP
+      Seed__Operator__Password: ${SEED_OPERATOR_PASSWORD:?}
+    ports:
+      - "127.0.0.1:${API_PORT:-8081}:8080"
+    networks: [backend, frontend]
+    depends_on:
+      orderservice:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: ${DOCKERHUB_NAMESPACE:-netrevolutions}/sivepp-web:${SIVEPP_TAG:-1.0.0}
+    build:
+      context: frontend/sivepp-web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    networks: [frontend]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+# El frontend solo alcanza a la API; no ve el servicio interno ni SQL Server.
+networks:
+  frontend:
+  backend:
+
+volumes:
+  sqldata:

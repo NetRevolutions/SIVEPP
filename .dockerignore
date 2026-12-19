@@ -1,0 +1,13 @@
+# Contexto de build del backend (backend/Dockerfile usa la raíz del repositorio).
+**
+!global.json
+!Directory.Build.props
+!.editorconfig
+!backend/src/**
+**/bin
+**/obj
+**/*.user
+# Claves y credenciales de desarrollo: nunca dentro de una imagen publicada.
+**/appsettings.Development.json
+**/appsettings.*.local.json
+**/.env

@@ -115,6 +115,15 @@ El frontend envía **solo** `productId` y `quantity`. El precio se toma de la ba
 - **Integración:** ambos hosts reales con `WebApplicationFactory`, comunicados por HTTP en memoria con API key real. Así se prueba la integración que exige el reto, no una simulación. Usan SQLite in-memory para que las pruebas no dependan de un SQL Server instalado.
 - **Sin metas artificiales de cobertura:** cada prueba verifica un comportamiento concreto.
 
+### D14. Contenedores
+- **Arranque ordenado:** SQL Server → `db-init` → servicio interno → API → frontend. Cada paso espera al health check del anterior, no un tiempo fijo.
+- **Mínimo privilegio en la base:** `db-init` aplica `database/01-schema.sql` con `sa` y crea dos logins. `sivepp_api` lee y escribe datos, pero no puede modificar el esquema. `sivepp_orders_reader` solo tiene `SELECT` sobre `Products`; se descartó `db_datareader` porque también le daría acceso a `AspNetUsers`. Así, la regla «el servicio interno no escribe» la garantiza el motor y no solo el código.
+- **Costo asumido:** al agregar una migración hay que regenerar `database/01-schema.sql`, porque en Docker la API no tiene permisos para aplicarla.
+- **Redes separadas:** el frontend solo alcanza a la API; no ve el servicio interno ni SQL Server. El servicio interno no publica puertos, y los demás se publican solo en `127.0.0.1`.
+- **nginx como reverse proxy:** sirve Angular y reenvía `/api`, por lo que el navegador usa un solo origen. Informa la IP real del cliente para que el rate limiting del login no trate a todos los usuarios como uno.
+- **Imágenes:** compilación multi-stage, ejecución con usuario sin privilegios y sin `appsettings.Development.json`. Los secretos llegan por variables de entorno desde `.env`, que no se versiona.
+- **`ASPNETCORE_ENVIRONMENT=Development` en Compose:** habilita Swagger para la revisión. Se cambia con `API_ENVIRONMENT=Production`.
+
 ---
 
 ## 3. Supuestos adoptados
@@ -147,7 +156,8 @@ El frontend envía **solo** `productId` y `quantity`. El precio se toma de la ba
 | Deuda o mejora | Impacto | Propuesta |
 |---|---|---|
 | El servicio interno comparte el esquema de `Products` | Un cambio de esquema afecta a ambos servicios | Vista SQL `vw_ProductCatalog` como contrato de lectura, o réplica de solo lectura |
-| En local, ambos servicios usan la misma credencial (Windows) | El servicio interno podría escribir si su código cambiara | Login SQL propio con rol `db_datareader` (previsto en la fase Docker) |
+| En desarrollo sin Docker, ambos servicios usan la misma credencial (Windows) | El servicio interno podría escribir si su código cambiara | Resuelto en Docker con logins separados (D14); se puede replicar en local |
+| Docker sin HTTPS | Tráfico en claro, limitado a `localhost` | TLS en el reverse proxy al desplegar en un servidor |
 | API key estática entre servicios | Rotarla requiere redeploy | JWT de servicio (client credentials) o mTLS; secretos en un vault (Azure Key Vault) |
 | Token JWT en `sessionStorage` | Expuesto ante un XSS | Cookie `HttpOnly` + `SameSite` con patrón BFF; refresh tokens con rotación |
 | Sin anulación de órdenes | No se puede revertir una venta | Endpoint de anulación con devolución de stock y auditoría |
